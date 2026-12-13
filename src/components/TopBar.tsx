@@ -40,7 +40,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-400 group"
         >
           <img
-            src="/assets/aistudio/Daph-logo-2-1_57ec936d.jpg"
+            src={`${import.meta.env.BASE_URL}assets/aistudio/Daph-logo-2-1_57ec936d.jpg`}
             alt="Department of Animal Production & Health Logo"
             className="w-10 h-10 rounded-full object-contain bg-white ring-1 ring-slate-200/90 dark:ring-slate-700 shadow-xs transition-transform duration-150 group-hover:scale-105 shrink-0"
           />
