@@ -1,0 +1,6 @@
+{
+  "name": "Office Attendance & Leave Calculator",
+  "description": "Client-side fingerprint Excel attendance analyzer and monthly office leave calculator with role-based Sri Lankan office rules and Excel export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
