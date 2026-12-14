@@ -53,13 +53,13 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose }) => {
                     Any row whose <span className="font-mono">Employee ID</span> starts with a number (0–9) is automatically ignored. Valid IDs start with an alphabetic letter.
                   </li>
                   <li>
-                    <strong>Total Time 00:00:</strong> Counted as a Full Worked Day (or Saturday Half-Day Worked on Saturday), unless <strong>First Punch is at or after 09:01 AM</strong> (or <strong>after 08:15 AM for Drivers</strong>), which is treated as a <strong>Half-Day Leave</strong>.
+                    <strong>Total Time 00:00:</strong> Counted as a Full Worked Day (or Saturday Half-Day Worked on Saturday), unless reporting past the arrival cutoff (<strong>after 08:15 AM for Drivers</strong>, or at/after <strong>09:01 AM</strong> for Field Officers; Short-Leave-eligible staff arriving up to 1.5h late can apply a Short Leave).
                   </li>
                   <li>
-                    <strong>Weekday 7-Hour Rule:</strong> Working 7 hours on a weekday counts as a Full Worked Day, except when reporting past the arrival cutoff (09:01 AM, or after 08:15 AM for Drivers) or violating Substitute/late rules.
+                    <strong>Weekday 7-Hour Rule:</strong> Working 7 hours on a weekday counts as a Full Worked Day, except when reporting past the arrival cutoff or violating Substitute/late rules.
                   </li>
                   <li>
-                    <strong>Arrival Cutoff Rule (09:01 AM / Driver 08:15 AM):</strong> Reporting to work at or after 09:01 AM (or <strong>after 08:15 AM for Drivers</strong>) is treated as a <strong>Half-Day Leave</strong>, even if Total Time is 00:00 or the 7-hour weekday duration (or 3h 45m on Saturday) is covered. Working less than 3.5 hours on a weekday (with Total Time &gt; 00:00) remains a Full-Day Leave.
+                    <strong>Arrival Cutoff Rule (09:01 AM / Driver 08:15 AM):</strong> Reporting to work at or after 09:01 AM (or <strong>after 08:15 AM for Drivers</strong>) is treated as a <strong>Half-Day Leave</strong>, even if Total Time is 00:00 or the 7-hour weekday duration (or 3h 45m on Saturday) is covered—except when a Short-Leave-eligible officer uses a <strong>Short Leave</strong> for a late arrival up to <strong>1 hour 30 minutes</strong>. Working less than 3.5 hours on a weekday (with Total Time &gt; 00:00) remains a Full-Day Leave.
                   </li>
                   <li>
                     <strong>Saturday 3h 45m Rule:</strong> Working 3 hours 45 minutes on a Saturday counts as fulfilling Saturday duty (Half-Day Worked). Less than 3h 45m becomes a Half-Day Leave.
@@ -105,13 +105,13 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose }) => {
                     <strong>Support Staff &amp; Permanent Caretaker:</strong> 15-minute grace period with late cover-up at shift end. When uncovered late arrivals exceed 2 in a month, the <strong>first 2</strong> are counted as worked days and from the <strong>3rd onward</strong> each becomes a Half-Day Leave.
                   </li>
                   <li>
-                    <strong>Reporting Past Cutoff:</strong> Drivers arriving <strong>after 08:15 AM</strong>, and other day-shift staff reporting at or after <strong>09:01 AM</strong>, receive a Half-Day Leave even if they cover the 7-hour work duration.
+                    <strong>Reporting Past Cutoff:</strong> Drivers arriving <strong>after 08:15 AM</strong>, and non-short-leave staff (Field Officers) reporting at or after <strong>09:01 AM</strong>, receive a Half-Day Leave even if they cover the 7-hour work duration.
                   </li>
                   <li>
                     <strong>Field Officers</strong> (Veterinary Surgeon, Livestock Development Instructor, Development Officer): Not eligible for Short Leaves.
                   </li>
                   <li>
-                    <strong>Short Leaves:</strong> Up to 2 per month (max 1.5 hours each), eligible ONLY for Management Service Officer, Driver (arrivals up to 08:15 AM), Office Assistant (KKS), Dispensary Assistant, and Labourer (for arrivals before 09:01 AM). Absences over 1.5 hours or beyond 2/month become Half-Day Leaves; working under 3.5 hours on a weekday becomes Full-Day Leave.
+                    <strong>Short Leaves:</strong> Up to 2 per month (max 1.5 hours each), eligible ONLY for Management Service Officer, Office Assistant (KKS), Dispensary Assistant, Labourer (for late arrivals or absences up to <strong>1 hour 30 minutes</strong>), and Driver (for early departures up to 1.5h when arriving by 08:15 AM). Absences over 1.5 hours or beyond 2/month become Half-Day Leaves; working under 3.5 hours on a weekday becomes Full-Day Leave.
                   </li>
                   <li>
                     <strong>Substitutes:</strong> Zero grace period, cannot cover up late arrivals, and not eligible for Short Leaves.

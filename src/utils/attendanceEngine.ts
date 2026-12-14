@@ -639,10 +639,60 @@ export function calculateEmployeeSummary(
     const totalTimeM = parseTimeToMinutes(row.totalTime);
     const isDriver = role.id === 'driver';
     const halfDayCutoffMins = isDriver ? 8 * 60 + 16 : 9 * 60 + 1;
+    const lateArrivalShortLeaveMaxMins = 90;
+    const allowLateShortLeave = role.shortLeaveEligible && !isDriver;
 
-    // 4. Rule 8: Total time 00:00 -> Full worked day (or Sat half-day worked), unless past arrival cutoff (Driver > 08:15, others >= 09:01)
+    // 4. Rule 8: Total time 00:00 -> Full worked day (or Sat half-day worked), unless past arrival cutoff
     if (totalTimeM === 0) {
       if (firstM !== null && firstM >= halfDayCutoffMins) {
+        const schedStartZero = isSaturday ? role.saturdayStartMins : role.weekdayStartMins;
+        const lateMinsZero = Math.max(0, firstM - schedStartZero);
+
+        if (allowLateShortLeave && lateMinsZero <= lateArrivalShortLeaveMaxMins) {
+          if (shortLeavesUsed < 2) {
+            shortLeavesUsed += 1;
+            dailyEvaluations.push({
+              date: dateStr,
+              weekday,
+              isSaturday,
+              isSunday,
+              isSpecialHoliday,
+              isDutyLeave: false,
+              firstPunch: row.firstPunch,
+              lastPunch: row.lastPunch,
+              totalTime: row.totalTime,
+              workedMinutes: isSaturday ? 225 : 420,
+              status: 'SHORT_LEAVE',
+              leaveEquivalent: 0,
+              usedShortLeave: true,
+              usedUncoveredLate: false,
+              coveredLate: false,
+              ruleApplied: `Late arrival of ${lateMinsZero}m (<= 1.5h, Total Time 00:00) -> Short Leave (${shortLeavesUsed}/2 monthly)`,
+            });
+          } else {
+            dailyEvaluations.push({
+              date: dateStr,
+              weekday,
+              isSaturday,
+              isSunday,
+              isSpecialHoliday,
+              isDutyLeave: false,
+              firstPunch: row.firstPunch,
+              lastPunch: row.lastPunch,
+              totalTime: row.totalTime,
+              workedMinutes: isSaturday ? 225 : 420,
+              status: 'HALF_DAY_LEAVE',
+              leaveEquivalent: 0.5,
+              usedShortLeave: false,
+              usedUncoveredLate: false,
+              coveredLate: false,
+              ruleApplied:
+                'Short Leave limit exceeded (>2/month, Total Time 00:00) -> Half-Day Leave',
+            });
+          }
+          continue;
+        }
+
         dailyEvaluations.push({
           date: dateStr,
           weekday,
@@ -661,7 +711,9 @@ export function calculateEmployeeSummary(
           coveredLate: false,
           ruleApplied: isDriver
             ? 'Driver arrived after 08:15 AM (Total Time 00:00) -> Half-Day Leave'
-            : 'Total Time 00:00 with First Punch at/after 09:01 AM -> Half-Day Leave',
+            : allowLateShortLeave
+              ? `Late arrival of ${lateMinsZero}m (> 1.5h limit, Total Time 00:00) -> Half-Day Leave`
+              : 'Total Time 00:00 with First Punch at/after 09:01 AM -> Half-Day Leave',
         });
         continue;
       }
@@ -750,8 +802,13 @@ export function calculateEmployeeSummary(
         continue;
       }
 
-      // Arrived past cutoff (Driver > 08:15, others >= 09:01 AM) on Saturday -> Half-Day Leave even if 3h 45m covered
-      if (arrivedAt >= halfDayCutoffMins) {
+      // Arrived past cutoff on Saturday -> Half-Day Leave unless Short Leave covers late arrival (<= 1.5h)
+      const satShortLeaveOk =
+        allowLateShortLeave &&
+        lateMins <= lateArrivalShortLeaveMaxMins &&
+        workedMins >= 135 &&
+        225 - workedMins <= lateArrivalShortLeaveMaxMins;
+      if (arrivedAt >= halfDayCutoffMins && !satShortLeaveOk) {
         dailyEvaluations.push({
           date: dateStr,
           weekday,
@@ -770,7 +827,9 @@ export function calculateEmployeeSummary(
           coveredLate: false,
           ruleApplied: isDriver
             ? 'Driver arrived after 08:15 AM -> Half-Day Leave (even if Saturday duration is covered)'
-            : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if Saturday duration is covered)',
+            : allowLateShortLeave && lateMins > lateArrivalShortLeaveMaxMins
+              ? `Late arrival of ${lateMins}m (> 1.5h limit) -> Half-Day Leave`
+              : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if Saturday duration is covered)',
         });
         continue;
       }
@@ -834,7 +893,19 @@ export function calculateEmployeeSummary(
 
       // Otherwise Saturday worked < 3h 45m or past grace
       const missedMins = Math.max(0, 225 - workedMins);
-      if (role.shortLeaveEligible && missedMins <= 90 && workedMins >= 135 && shortLeavesUsed < 2) {
+      const satLateEligibleForShortLeave =
+        allowLateShortLeave &&
+        lateMins <= lateArrivalShortLeaveMaxMins &&
+        missedMins <= 90 &&
+        workedMins >= 135;
+      if (
+        role.shortLeaveEligible &&
+        missedMins <= 90 &&
+        workedMins >= 135 &&
+        (!isDriver || arrivedAt < halfDayCutoffMins) &&
+        (arrivedAt < halfDayCutoffMins || satLateEligibleForShortLeave) &&
+        shortLeavesUsed < 2
+      ) {
         shortLeavesUsed += 1;
         dailyEvaluations.push({
           date: dateStr,
@@ -852,7 +923,10 @@ export function calculateEmployeeSummary(
           usedShortLeave: true,
           usedUncoveredLate: false,
           coveredLate: false,
-          ruleApplied: `Saturday short by ${missedMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2)`,
+          ruleApplied:
+            missedMins === 0 && lateMins > role.graceMinutes
+              ? `Saturday late arrival of ${lateMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2)`
+              : `Saturday short by ${missedMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2)`,
         });
       } else {
         dailyEvaluations.push({
@@ -974,8 +1048,12 @@ export function calculateEmployeeSummary(
       continue;
     }
 
-    // Arrived past cutoff (Driver > 08:15, others >= 09:01 AM) -> Half-Day Leave even if 7-hour duration is covered
-    if (arrivedAt >= halfDayCutoffMins) {
+    // Arrived past cutoff -> Half-Day Leave unless Short Leave covers late arrival (<= 1.5h)
+    const weekdayShortLeaveOk =
+      allowLateShortLeave &&
+      lateMins <= lateArrivalShortLeaveMaxMins &&
+      lateMins + earlyLeaveMins <= lateArrivalShortLeaveMaxMins;
+    if (arrivedAt >= halfDayCutoffMins && !weekdayShortLeaveOk) {
       dailyEvaluations.push({
         date: dateStr,
         weekday,
@@ -994,7 +1072,9 @@ export function calculateEmployeeSummary(
         coveredLate: false,
         ruleApplied: isDriver
           ? 'Driver arrived after 08:15 AM -> Half-Day Leave (even if 7-hour duration is covered)'
-          : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if 7-hour duration is covered)',
+          : allowLateShortLeave && lateMins > lateArrivalShortLeaveMaxMins
+            ? `Late arrival of ${lateMins}m (> 1.5h limit) -> Half-Day Leave`
+            : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if 7-hour duration is covered)',
       });
       continue;
     }
@@ -1123,7 +1203,10 @@ export function calculateEmployeeSummary(
           usedShortLeave: true,
           usedUncoveredLate: false,
           coveredLate: false,
-          ruleApplied: `Absence of ${missedMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2 monthly)`,
+          ruleApplied:
+            lateMins > role.graceMinutes && earlyLeaveMins === 0
+              ? `Late arrival of ${lateMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2 monthly)`
+              : `Absence of ${missedMins}m (<= 1.5h) -> Short Leave (${shortLeavesUsed}/2 monthly)`,
         });
       } else {
         dailyEvaluations.push({
