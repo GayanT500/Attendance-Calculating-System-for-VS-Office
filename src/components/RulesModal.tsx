@@ -105,13 +105,13 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose }) => {
                     <strong>Support Staff &amp; Permanent Caretaker:</strong> 15-minute grace period with late cover-up at shift end. When uncovered late arrivals exceed 2 in a month, the <strong>first 2</strong> are counted as worked days and from the <strong>3rd onward</strong> each becomes a Half-Day Leave.
                   </li>
                   <li>
-                    <strong>Reporting Past Cutoff:</strong> Drivers arriving <strong>after 08:15 AM</strong>, and non-short-leave staff (Field Officers) reporting at or after <strong>09:01 AM</strong>, receive a Half-Day Leave even if they cover the 7-hour work duration.
+                    <strong>Late Arrival Priority Order:</strong> For any late arrival, the system checks in order: <strong>(1) Late Cover</strong> (within grace period &amp; covered at shift end, or within the 2/month uncovered late allowance) → <strong>(2) Short Leave</strong> (if role is eligible, ≤ 1.5h missed, and &lt; 2 used) → <strong>(3) Half-Day Leave</strong>.
                   </li>
                   <li>
                     <strong>Field Officers</strong> (Veterinary Surgeon, Livestock Development Instructor, Development Officer): Not eligible for Short Leaves.
                   </li>
                   <li>
-                    <strong>Short Leaves:</strong> Up to 2 per month (max 1.5 hours each), eligible ONLY for Management Service Officer, Office Assistant (KKS), Dispensary Assistant, Labourer (for late arrivals or absences up to <strong>1 hour 30 minutes</strong>), and Driver (for early departures up to 1.5h when arriving by 08:15 AM). Absences over 1.5 hours or beyond 2/month become Half-Day Leaves; working under 3.5 hours on a weekday becomes Full-Day Leave.
+                    <strong>Short Leaves:</strong> Up to 2 per month (max 1.5 hours each), eligible ONLY for Management Service Officer, Office Assistant (KKS), Dispensary Assistant, Labourer (for late arrivals or absences up to <strong>1 hour 30 minutes</strong>), and Driver (when arriving by 08:15 AM). Absences over 1.5 hours or beyond 2/month become Half-Day Leaves; working under 3.5 hours on a weekday becomes Full-Day Leave.
                   </li>
                   <li>
                     <strong>Substitutes:</strong> Zero grace period, cannot cover up late arrivals, and not eligible for Short Leaves.

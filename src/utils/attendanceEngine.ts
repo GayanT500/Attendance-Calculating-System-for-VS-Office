@@ -868,26 +868,57 @@ export function calculateEmployeeSummary(
       if (lateMins > 0 && lateMins <= role.graceMinutes && !covered && departedAt >= schedEnd) {
         uncoveredLateCount += 1;
         const withinAllowance = uncoveredLateCount <= 2;
-        dailyEvaluations.push({
-          date: dateStr,
-          weekday,
-          isSaturday: true,
-          isSunday: false,
-          isSpecialHoliday: false,
-          isDutyLeave: false,
-          firstPunch: row.firstPunch,
-          lastPunch: row.lastPunch,
-          totalTime: row.totalTime,
-          workedMinutes: workedMins,
-          status: withinAllowance ? 'WORKED_SAT_HALF' : 'HALF_DAY_LEAVE',
-          leaveEquivalent: withinAllowance ? 0 : 0.5,
-          usedShortLeave: false,
-          usedUncoveredLate: true,
-          coveredLate: false,
-          ruleApplied: withinAllowance
-            ? `Saturday uncovered late (${uncoveredLateCount}/2 allowed) -> Counted as Worked`
-            : `Saturday uncovered late #${uncoveredLateCount} (>2/month limit) -> Half-Day Leave`,
-        });
+        const canFallbackToShortLeave =
+          !withinAllowance &&
+          role.shortLeaveEligible &&
+          (!isDriver || arrivedAt < halfDayCutoffMins) &&
+          lateMins <= lateArrivalShortLeaveMaxMins &&
+          workedMins >= 135 &&
+          225 - workedMins <= lateArrivalShortLeaveMaxMins &&
+          shortLeavesUsed < 2;
+
+        if (canFallbackToShortLeave) {
+          shortLeavesUsed += 1;
+          dailyEvaluations.push({
+            date: dateStr,
+            weekday,
+            isSaturday: true,
+            isSunday: false,
+            isSpecialHoliday: false,
+            isDutyLeave: false,
+            firstPunch: row.firstPunch,
+            lastPunch: row.lastPunch,
+            totalTime: row.totalTime,
+            workedMinutes: workedMins,
+            status: 'SHORT_LEAVE',
+            leaveEquivalent: 0,
+            usedShortLeave: true,
+            usedUncoveredLate: true,
+            coveredLate: false,
+            ruleApplied: `Saturday uncovered late #${uncoveredLateCount} -> Short Leave (${shortLeavesUsed}/2)`,
+          });
+        } else {
+          dailyEvaluations.push({
+            date: dateStr,
+            weekday,
+            isSaturday: true,
+            isSunday: false,
+            isSpecialHoliday: false,
+            isDutyLeave: false,
+            firstPunch: row.firstPunch,
+            lastPunch: row.lastPunch,
+            totalTime: row.totalTime,
+            workedMinutes: workedMins,
+            status: withinAllowance ? 'WORKED_SAT_HALF' : 'HALF_DAY_LEAVE',
+            leaveEquivalent: withinAllowance ? 0 : 0.5,
+            usedShortLeave: false,
+            usedUncoveredLate: true,
+            coveredLate: false,
+            ruleApplied: withinAllowance
+              ? `Saturday uncovered late (${uncoveredLateCount}/2 allowed) -> Counted as Worked`
+              : `Saturday uncovered late #${uncoveredLateCount} (>2/month limit) -> Half-Day Leave`,
+          });
+        }
         continue;
       }
 
@@ -1110,7 +1141,7 @@ export function calculateEmployeeSummary(
       continue;
     }
 
-    // Rule 9: Weekday 7 hours (420 mins) worked -> Full Worked Day (when not violating Field Officer >= 09:01, and checking uncovered late)
+    // Rule 9: Weekday 7 hours (420 mins) worked -> Full Worked Day (when not violating cutoff, and checking uncovered late)
     // Case A: Arrived within grace period, left at/after 15:30, but did not cover late minutes
     if (lateMins > 0 && lateMins <= role.graceMinutes && earlyLeaveMins === 0) {
       uncoveredLateCount += 1;
@@ -1132,6 +1163,31 @@ export function calculateEmployeeSummary(
           usedUncoveredLate: true,
           coveredLate: false,
           ruleApplied: `Uncovered late arrival (${uncoveredLateCount}/2 allowed) -> Counted as Worked Day`,
+        });
+      } else if (
+        role.shortLeaveEligible &&
+        (!isDriver || arrivedAt < halfDayCutoffMins) &&
+        lateMins <= lateArrivalShortLeaveMaxMins &&
+        shortLeavesUsed < 2
+      ) {
+        shortLeavesUsed += 1;
+        dailyEvaluations.push({
+          date: dateStr,
+          weekday,
+          isSaturday: false,
+          isSunday: false,
+          isSpecialHoliday: false,
+          isDutyLeave: false,
+          firstPunch: row.firstPunch,
+          lastPunch: row.lastPunch,
+          totalTime: row.totalTime,
+          workedMinutes: workedMins,
+          status: 'SHORT_LEAVE',
+          leaveEquivalent: 0,
+          usedShortLeave: true,
+          usedUncoveredLate: true,
+          coveredLate: false,
+          ruleApplied: `Uncovered late arrival #${uncoveredLateCount} (>2/month limit) -> Short Leave (${shortLeavesUsed}/2 monthly)`,
         });
       } else {
         dailyEvaluations.push({
