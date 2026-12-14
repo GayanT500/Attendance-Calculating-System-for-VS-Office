@@ -637,10 +637,12 @@ export function calculateEmployeeSummary(
     const firstM = parseTimeToMinutes(row.firstPunch);
     const lastM = parseTimeToMinutes(row.lastPunch);
     const totalTimeM = parseTimeToMinutes(row.totalTime);
+    const isDriver = role.id === 'driver';
+    const halfDayCutoffMins = isDriver ? 8 * 60 + 16 : 9 * 60 + 1;
 
-    // 4. Rule 8: Total time 00:00 -> Full worked day (or Sat half-day worked), unless First Punch >= 09:01 AM
+    // 4. Rule 8: Total time 00:00 -> Full worked day (or Sat half-day worked), unless past arrival cutoff (Driver > 08:15, others >= 09:01)
     if (totalTimeM === 0) {
-      if (firstM !== null && firstM >= 9 * 60 + 1) {
+      if (firstM !== null && firstM >= halfDayCutoffMins) {
         dailyEvaluations.push({
           date: dateStr,
           weekday,
@@ -657,8 +659,9 @@ export function calculateEmployeeSummary(
           usedShortLeave: false,
           usedUncoveredLate: false,
           coveredLate: false,
-          ruleApplied:
-            'Total Time 00:00 with First Punch at/after 09:01 AM -> Half-Day Leave',
+          ruleApplied: isDriver
+            ? 'Driver arrived after 08:15 AM (Total Time 00:00) -> Half-Day Leave'
+            : 'Total Time 00:00 with First Punch at/after 09:01 AM -> Half-Day Leave',
         });
         continue;
       }
@@ -747,8 +750,8 @@ export function calculateEmployeeSummary(
         continue;
       }
 
-      // Arrived at or after 09:01 AM on Saturday -> Half-Day Leave even if 3h 45m covered
-      if (arrivedAt >= 9 * 60 + 1) {
+      // Arrived past cutoff (Driver > 08:15, others >= 09:01 AM) on Saturday -> Half-Day Leave even if 3h 45m covered
+      if (arrivedAt >= halfDayCutoffMins) {
         dailyEvaluations.push({
           date: dateStr,
           weekday,
@@ -765,8 +768,9 @@ export function calculateEmployeeSummary(
           usedShortLeave: false,
           usedUncoveredLate: false,
           coveredLate: false,
-          ruleApplied:
-            'Arrived at/after 09:01 AM -> Half-Day Leave (even if Saturday duration is covered)',
+          ruleApplied: isDriver
+            ? 'Driver arrived after 08:15 AM -> Half-Day Leave (even if Saturday duration is covered)'
+            : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if Saturday duration is covered)',
         });
         continue;
       }
@@ -970,8 +974,8 @@ export function calculateEmployeeSummary(
       continue;
     }
 
-    // Arrived at or after 09:01 AM -> Half-Day Leave even if 7-hour duration is covered
-    if (arrivedAt >= 9 * 60 + 1) {
+    // Arrived past cutoff (Driver > 08:15, others >= 09:01 AM) -> Half-Day Leave even if 7-hour duration is covered
+    if (arrivedAt >= halfDayCutoffMins) {
       dailyEvaluations.push({
         date: dateStr,
         weekday,
@@ -988,8 +992,9 @@ export function calculateEmployeeSummary(
         usedShortLeave: false,
         usedUncoveredLate: false,
         coveredLate: false,
-        ruleApplied:
-          'Arrived at/after 09:01 AM -> Half-Day Leave (even if 7-hour duration is covered)',
+        ruleApplied: isDriver
+          ? 'Driver arrived after 08:15 AM -> Half-Day Leave (even if 7-hour duration is covered)'
+          : 'Arrived at/after 09:01 AM -> Half-Day Leave (even if 7-hour duration is covered)',
       });
       continue;
     }

@@ -115,7 +115,7 @@ export const STAFF_ROLES: StaffRoleDefinition[] = [
     weekdayEndMins: 15 * 60 + 30,
     saturdayStartMins: 8 * 60,
     saturdayEndMins: 12 * 60 + 15,
-    scheduleSummary: 'Mon–Fri 08:00–15:30 · Sat 08:00–12:15 · 15m grace · Short Leave eligible',
+    scheduleSummary: 'Mon–Fri 08:00–15:30 · Sat 08:00–12:15 · 15m grace · After 08:15 = Half-Day',
   },
   {
     id: 'kks',

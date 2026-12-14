@@ -159,7 +159,7 @@ export const ReportDashboard: React.FC<ReportDashboardProps> = ({
                 {totals.halfLeaves}
               </div>
               <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Includes 09:01+ &amp; excess late
+                Includes 09:01+, Driver &gt;08:15 &amp; excess late
               </div>
             </div>
             <div className="w-9 h-9 rounded-md bg-orange-50 dark:bg-orange-950/60 border border-orange-100 dark:border-orange-900/70 flex items-center justify-center text-orange-600 dark:text-orange-300 shrink-0">
